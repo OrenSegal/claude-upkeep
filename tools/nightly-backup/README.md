@@ -2,7 +2,10 @@
 
 Copies .env files, unpushed commits and session logs to an encrypted drive, and tests a restore weekly.
 
-These are the files a `git push` does not cover. Runs at 2:00. It refuses a drive that isn't encrypted, and never deletes
+Runs at 2:00. Stashes are included, and the session logs are those of Claude Code and OpenCode. OpenCode's whole data folder is
+copied, sign-in keys included. Other uncommitted files and Codex logs are not copied.
+
+It refuses a drive that isn't encrypted, and never deletes
 anything from your home folder.
 
 Set it up once with an encrypted APFS drive plugged in:

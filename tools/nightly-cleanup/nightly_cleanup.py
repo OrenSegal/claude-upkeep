@@ -44,7 +44,7 @@ TEST_DAYS = 7
 WORKTREE_IDLE_HOURS = 6
 TYPES = ("worktrees", "test-folders", "caches")
 LONG_LIVED = {"main", "master", "dev", "develop", "staging", "production"}
-TEST_NAME = re.compile(r"test|^tmp[._]|^TemporaryDirectory\.|^static-gates\.", re.I)
+TEST_NAME = re.compile(r"test|^tmp[._]|^TemporaryDirectory\.", re.I)
 # (name, folder it empties, the tool's own cleanup command)
 TOOL_CACHES = [
     ("uv", HOME / ".cache/uv", ["uv", "cache", "prune"]),

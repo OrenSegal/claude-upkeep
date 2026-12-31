@@ -6,4 +6,4 @@ Checks every 5 minutes and does nothing until swap passes half of your RAM. A se
 left open. The app resumes a closed session from its transcript when you open it. It also stops git fsmonitor daemons older
 than 6 hours, which git starts again when needed.
 
-See what it would do: `~/.local/bin/load-guard.sh --dry-run`
+It acts as soon as it is installed. Preview it first from a clone: `tools/load-guard/load-guard.sh --dry-run`

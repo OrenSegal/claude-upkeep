@@ -7,7 +7,12 @@ in `~/.local/state/nightly-cleanup/`. Read a report first, then put the types yo
 `~/.config/nightly-cleanup/approved`, one per line: `worktrees`, `test-folders`, `caches`.
 
 It keeps a worktree that has unsaved changes, unmerged commits, an `.env` file, or any ignored file it doesn't recognise as
-rebuildable. Finding squash-merged branches needs `gh auth login`.
+rebuildable. Without `gh auth login` it keeps every worktree.
+
+It removes a worktree with plain `git worktree remove`, never `--force`, and leaves the branch.
+
+Not proven yet: the real `uv`, `pnpm` and `npm` cache commands, and the catch-up run after a restart. The tests use throwaway
+folders.
 
 Optional files in `~/.config/nightly-cleanup/`:
 

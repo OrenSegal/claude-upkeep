@@ -11,6 +11,7 @@ The command is `"${CLAUDE_PLUGIN_ROOT}/upkeep"`. Start with `status`.
 2. Let the user pick. Use AskUserQuestion with `multiSelect: true`, one option per tool that is not installed. A question holds
    four options, so split them over two questions: on demand and watching (heavy, session-watch, agent-reaper, load-guard), and
    nightly (nightly-cleanup, nightly-backup). Preselect nothing. Say which ones stop processes or can delete files.
+   If they pick load-guard, first show the output of `${CLAUDE_PLUGIN_ROOT}/tools/load-guard/load-guard.sh --dry-run`: it acts on install.
 3. Run `upkeep install <the picked tools>` and nothing else. Installing copies files into the home folder and loads launchd jobs.
 4. Tell the user macOS will show "can run in the background" for each new job, and that this is expected.
 5. Read the README of each installed tool and walk the user through the setup it asks for.

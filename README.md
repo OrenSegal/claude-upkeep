@@ -3,7 +3,7 @@
 Tools that keep a Mac usable while many coding agents run on it.
 
 Agents start builds at the same time, leave dev servers behind, get stuck without telling you, and fill the disk with
-worktrees. I wrote these for my own Mac. Each one works by itself, so take only what you need.
+worktrees. I wrote these for my own Mac. They are new (December 2026) and have run on that one machine. Each works by itself, so take only what you need.
 
 | Tool | What it does | Runs |
 |---|---|---|
@@ -39,12 +39,15 @@ This shows a menu. Installing the plugin alone puts nothing in the background: j
     ./upkeep                     # what is installed, and whether each job's last run worked
     ./upkeep uninstall <tool>    # stops the job and removes its files; logs and settings stay
 
+Plugin users can ask Claude to do either. Remove the tools before you remove the plugin: removing the plugin leaves the jobs
+running.
+
 `install` won't overwrite a file you edited unless you add `--force`.
 
 ## What to know before you install
 
-- `agent-reaper` and `load-guard` stop processes. `nightly-cleanup` deletes files, but only after you approve a type. The first
-  two have a `--dry-run`, and cleanup starts out listing only.
+- `agent-reaper` and `load-guard` stop processes. `nightly-cleanup` deletes files, but only after you approve a type. `load-guard`
+  acts as soon as it is installed, so preview it from a clone first: `tools/load-guard/load-guard.sh --dry-run`.
 - `nightly-backup` copies secrets. It refuses a drive that isn't encrypted.
 - Nothing is sent anywhere. `nightly-cleanup` asks GitHub, through your own `gh` login, which branches were merged.
 - The tools read Claude Code's own session files, which can change between versions. If `session-watch` can't read them, it
