@@ -1,0 +1,135 @@
+#!/bin/bash
+# Install, check and remove the tools in tools/, one at a time.
+#   upkeep [status]                      what is installed, and whether each job's last run worked
+#   upkeep install                       pick tools from a menu
+#   upkeep install [--force] <tool>...   copy the tool into ~ and load its job (or: all)
+#   upkeep uninstall <tool>...           unload the job and remove the files it installed
+#   upkeep test [<tool>...]              run the self-tests
+# Tools are copied, not linked: a plugin's folder moves with every version, and macOS can refuse a job a repo in ~/Documents.
+# A job is reloaded only when its definition changed, so macOS has no reason to announce it again.
+set -euo pipefail
+root="$(cd "$(dirname "$0")" && pwd)"
+domain="gui/$(id -u)"
+tmp=$(mktemp -d); trap 'rm -r -f "$tmp"' EXIT
+
+all() { for d in "$root"/tools/*/; do basename "$d"; done; }
+label() { echo "com.orensegal.$1"; }
+script() { find "$root/tools/$1" -maxdepth 1 -type f ! -name 'test.*' ! -name '*.plist' ! -name '*.md' ! -name '.*'; }
+target() { case $1 in nightly-cleanup) echo "$HOME/.local/share/nightly-cleanup" ;; *) echo "$HOME/.local/bin" ;; esac; }
+plist() { echo "$HOME/Library/LaunchAgents/$(label "$1").plist"; }
+has_job() { [[ -f "$root/tools/$1/job.plist" ]]; }
+render() { sed "s|@HOME@|$HOME|g" "$root/tools/$1/job.plist" >"$tmp/$1.plist"; }
+loaded() { launchctl print "$domain/$(label "$1")" >"$tmp/print" 2>/dev/null; }
+# "source <tab> destination" for each file of a tool
+pairs() {
+  local s; s=$(script "$1"); printf '%s\t%s\n' "$s" "$(target "$1")/$(basename "$s")"
+  if has_job "$1"; then render "$1"; printf '%s\t%s\n' "$tmp/$1.plist" "$(plist "$1")"; fi
+}
+known() { [[ -d "$root/tools/$1" && "$1" != */* && -n "$1" ]] || { echo "No tool called '$1'. Tools: $(all | xargs)" >&2; exit 64; }; }
+
+install_tool() {
+  local t=$1 src dst reload=
+  pairs "$t" >"$tmp/pairs"
+  if [[ -z "$force" ]]; then
+    while IFS=$'\t' read -r src dst; do
+      if [[ -e "$dst" ]] && ! cmp -s "$src" "$dst"; then
+        echo "$t: $dst differs from this version. Nothing installed. Compare them, then use --force (keeps a .bak)." >&2; return 1
+      fi
+    done <"$tmp/pairs"
+  fi
+  while IFS=$'\t' read -r src dst; do
+    cmp -s "$src" "$dst" && continue
+    mkdir -p "$(dirname "$dst")"
+    if [[ -e "$dst" ]]; then cp -p "$dst" "$dst.bak"; fi
+    cp -p "$src" "$dst"
+    if [[ "$dst" == *.plist ]]; then reload=1; fi
+  done <"$tmp/pairs"
+  if has_job "$t"; then
+    mkdir -p "$(dirname "$(plutil -extract StandardErrorPath raw "$(plist "$t")")")"  # launchd does not create it
+    if loaded "$t"; then
+      if [[ -n "$reload" ]]; then launchctl bootout "$domain/$(label "$t")"; launchctl bootstrap "$domain" "$(plist "$t")"; fi
+    else launchctl bootstrap "$domain" "$(plist "$t")"; fi
+  fi
+  echo "$t: installed"
+}
+
+uninstall_tool() {
+  local t=$1 src dst
+  if has_job "$t" && loaded "$t"; then launchctl bootout "$domain/$(label "$t")"; fi
+  pairs "$t" >"$tmp/pairs"
+  while IFS=$'\t' read -r src dst; do
+    [[ -e "$dst" ]] || continue
+    if cmp -s "$src" "$dst"; then rm "$dst"; else echo "$t: kept $dst, it differs from this version" >&2; fi
+  done <"$tmp/pairs"
+  echo "$t: uninstalled. Settings, logs and state stay in ~/.config and ~/.local/state."
+}
+
+# Sets $picked to the chosen tool names.
+menu() {
+  local t n i=0; local -a names
+  echo "Which tools do you want?"; echo
+  for t in $(all); do
+    i=$((i + 1)); names[i]=$t
+    printf '  %d  %-16s %s%s\n' "$i" "$t" "$(sed -n 3p "$root/tools/$t/README.md")" \
+      "$([[ -e "$(target "$t")/$(basename "$(script "$t")")" ]] && echo ' [installed]')"
+  done
+  echo; read -rp "Numbers with spaces between them, 'all', or Enter for none: " picked || picked=
+  [[ "$picked" == all ]] && return
+  local want=$picked; picked=
+  for n in $want; do
+    [[ "$n" =~ ^[1-9][0-9]?$ ]] && (( n <= i )) || { echo "Not on the menu: $n. Nothing installed." >&2; exit 64; }
+    picked+="${names[n]} "
+  done
+}
+
+# Exits 1 if an installed job is not loaded or failed its last run.
+status() {
+  local t s say code bad=0
+  for t in $(all); do
+    s="$(target "$t")/$(basename "$(script "$t")")"
+    if [[ ! -e "$s" ]]; then say="not installed"
+    elif ! has_job "$t"; then say="installed"
+    elif ! loaded "$t"; then say="NOT LOADED. Check System Settings > General > Login Items & Extensions"; bad=1
+    else
+      code=$(sed -n 's/.*last exit code = \([0-9]*\).*/\1/p' "$tmp/print")
+      case "$code" in
+        '') say="loaded, no finished run yet" ;;
+        0) say="ok" ;;
+        *) say="FAILED, exit code $code. Log: $(plutil -extract StandardErrorPath raw "$(plist "$t")")"; bad=1 ;;
+      esac
+    fi
+    printf '%-16s %s\n' "$t" "$say"
+  done
+  return $bad
+}
+
+run_tests() {
+  local t i=0 rc=0; local -a pids
+  export PYTHONDONTWRITEBYTECODE=1
+  for t in "$@"; do "$root/tools/$t/test.sh" >"$tmp/$t.out" 2>&1 & pids+=($!); done
+  for t in "$@"; do
+    if wait "${pids[$i]}"; then echo "pass  $t"; else echo "FAIL  $t"; cat "$tmp/$t.out"; rc=1; fi
+    i=$((i + 1))
+  done
+  return $rc
+}
+
+[[ "$(uname)" == Darwin ]] || { echo "claude-upkeep is for macOS" >&2; exit 69; }
+cmd=${1:-status}; (( $# )) && shift
+force=; if [[ "$cmd" == install && "${1:-}" == --force ]]; then force=1; shift; fi
+if [[ "$cmd" == install && $# == 0 && -t 0 ]]; then
+  menu; [[ -n "$picked" ]] || { echo "Nothing installed."; exit 0; }
+  # shellcheck disable=SC2086
+  set -- $picked
+fi
+if [[ "$cmd" == install || "$cmd" == uninstall ]] && (( ! $# )); then echo "Name the tools: $(all | xargs), or all" >&2; exit 64; fi
+# shellcheck disable=SC2046
+if [[ "${1:-}" == all ]] || [[ "$cmd" == test && $# == 0 ]]; then set -- $(all); fi
+for t in "$@"; do known "$t"; done
+case "$cmd" in
+  status) status ;;
+  install) for t in "$@"; do install_tool "$t"; done ;;
+  uninstall) for t in "$@"; do uninstall_tool "$t"; done ;;
+  test) run_tests "$@" ;;
+  *) sed -n '2,7p' "$0" | cut -c3- >&2; exit 64 ;;
+esac

@@ -1,0 +1,68 @@
+#!/bin/bash
+# heavy <command> [args...]: run one heavy job at a time on this Mac, once 20 GB of disk is free.
+# Returns the job's exit code.
+set -u
+(( $# )) || { echo "usage: heavy <command> [args...]   (compound: heavy sh -c 'a && b')" >&2; exit 64; }
+
+# A queued job that calls heavy again already owns the slot; waiting would deadlock.
+[[ -n "${HEAVY_HELD:-}" ]] && exec "$@"
+
+min_gb=${HEAVY_MIN_GB:-20} alert_s=${HEAVY_ALERT_S:-1800} dir=${HEAVY_DIR:-$HOME/.local/state/heavy}
+mkdir -p "$dir" && exec 9>>"$dir/lock" || { echo "heavy: cannot open $dir/lock" >&2; exit 73; }
+
+free_gb() { df -k "$HOME" | awk 'NR==2 {print int($4 / 1048576)}'; }
+now() { cat "$dir/now" 2>/dev/null; }
+
+# Alerts once if this job is still waiting; exits within 5 s of the job starting or the waiter dying.
+(
+  end=$((SECONDS + alert_s))
+  while (( SECONDS < end )); do
+    sleep $(( alert_s < 5 ? 1 : 5 )) >/dev/null 2>&1
+    kill -0 $$ 2>/dev/null || exit
+  done
+  msg="Waiting over $((alert_s / 60)) min: $*. Slot: $(now). Free disk: $(free_gb) GB, needs $min_gb."
+  echo "heavy: ALERT, tell the user. $msg" >&2
+  osascript -e 'on run argv' -e 'display notification (item 1 of argv) with title "Heavy job stuck in queue" sound name "Basso"' \
+    -e 'end run' "$msg" >/dev/null 2>&1
+) 9>&- </dev/null &
+timer=$!
+disown  # or bash prints a Terminated notice into the job's output
+
+fail() { echo "heavy: lock failed" >&2; kill "$timer"; exit 75; }
+
+# lockf alone wakes waiters in random order, so each job first waits for the one that arrived before it.
+# fd 8 is this job's ticket, locked until it exits; fd 7 is the previous job's ticket.
+exec 6>>"$dir/arrive" && lockf -s 6 || fail
+prev=$(cat "$dir/last" 2>/dev/null)
+ticket=$(mktemp "$dir/ticket.XXXXXX") && exec 8>>"$ticket" && lockf -s 8 && echo "$ticket" >"$dir/last" || fail
+if [[ -f "$prev" ]] && exec 7<"$prev"; then
+  exec 6>&-
+  lockf -s -t 0 7 || { echo "heavy: queued behind: $(now)" >&2; lockf -s 7 || fail; }
+  rm -f "$prev"
+  exec 7<&-
+fi
+exec 6>&-
+# The slot itself. A cancelled waiter can let its successor through early, and this still keeps jobs apart.
+lockf -s 9 || fail
+
+# Checked while holding the slot, so the number is current when the job starts.
+said=
+while free=$(free_gb); (( ${free:-0} < min_gb )); do
+  echo "waiting for disk, pid $$: $* (in $PWD)" >"$dir/now"
+  [[ -n "$said" ]] || echo "heavy: next in line, waiting for disk: $free GB free, needs $min_gb" >&2
+  said=1
+  sleep "${HEAVY_DISK_POLL_S:-30}"
+done
+kill "$timer" 2>/dev/null
+echo "running since $(date +%H:%M), pid $$: $* (in $PWD)" >"$dir/now"
+
+# shortcut: the job does not inherit the lock, so kill -9 on heavy frees the slot while the job runs on.
+# Inheriting it would let a leftover build daemon hold the queue forever, which is worse.
+child=
+trap '[[ -n "$child" ]] && kill -TERM "$child" 2>/dev/null' TERM INT HUP
+HEAVY_HELD=1 "$@" 8>&- 9>&- <&0 &
+child=$!
+wait "$child"; rc=$?
+while kill -0 "$child" 2>/dev/null; do wait "$child"; rc=$?; done
+echo idle >"$dir/now"
+exit "$rc"

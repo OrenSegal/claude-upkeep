@@ -1,0 +1,10 @@
+{
+  "name": "upkeep",
+  "version": "0.1.0",
+  "description": "Keeps a Mac usable while many coding agents run on it. Pick the tools you want: a build queue, leftover process cleanup, stuck-session alerts, nightly cleanup, encrypted backup and a load guard.",
+  "author": { "name": "Oren Segal" },
+  "homepage": "https://github.com/OrenSegal/claude-upkeep",
+  "repository": "https://github.com/OrenSegal/claude-upkeep",
+  "license": "MIT",
+  "keywords": ["macos", "launchd", "maintenance", "claude-code"]
+}

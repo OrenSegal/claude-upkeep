@@ -1,0 +1,12 @@
+{
+  "name": "upkeep",
+  "owner": { "name": "Oren Segal" },
+  "description": "Mac upkeep tools for people who run many coding agents.",
+  "plugins": [
+    {
+      "name": "upkeep",
+      "source": "./",
+      "description": "Build queue, leftover process cleanup, stuck-session alerts, nightly cleanup, encrypted backup and a load guard. Pick the ones you want."
+    }
+  ]
+}
