@@ -7,7 +7,7 @@ Claude Code deletes old transcripts by itself. The `cleanupPeriodDays` setting c
 
 - **Keeps a copy** of every conversation in `~/.local/share/transcript-keeper`. On APFS a copy takes no extra space while the
   original exists. Once Claude deletes the original, the copy is packed with gzip.
-- **Compresses** transcripts unused for 7 days, with the compression built into macOS. Claude and every other program read them
+- **Compresses** transcripts and saved tool results not changed for 7 days, with the compression built into macOS. Claude and every other program read them
   as before, and their dates don't change, so Claude's own cleanup is not affected. On a sample of 12 of my transcripts it
   saved 48%.
 
@@ -25,7 +25,9 @@ Then run `claude --resume <session id>` in that project's folder. To find an id 
 - It keeps the main conversations, not subagent logs or saved tool results. Those are compressed but not copied.
 - Copies are never deleted, also not when you delete the conversation yourself. To remove one for good, delete it from
   `~/.local/share/transcript-keeper` too.
-- The copies are on the same disk. For a second disk, use [nightly-backup](../nightly-backup).
+- The copies are on the same disk. [nightly-backup](../nightly-backup) saves the live
+  transcripts to a second disk, not these copies.
+- Uninstalling keeps the copies but removes the `restore` command. You can still run it from a clone.
 - A conversation that was created and deleted between two nightly runs is not kept.
 
-See what it would do: `~/.local/bin/transcript-keeper.py --dry-run`
+Nothing is copied before the first 4:00 run. Preview it from a clone: `tools/transcript-keeper/transcript-keeper.py --dry-run`

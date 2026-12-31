@@ -24,7 +24,7 @@ PROJECTS = Path.home() / ".claude/projects"
 KEPT = Path.home() / ".local/share/transcript-keeper"
 IDLE_DAYS = 7
 MIN_SIZE = 16 * 1024
-TEXT = {".jsonl", ".json", ".txt", ".md"}
+TEXT = {".jsonl", ".json", ".txt"}  # not .md: those are Claude's memory notes
 UF_COMPRESSED = 0x20
 TMP = ".transcript-keeper.tmp"
 

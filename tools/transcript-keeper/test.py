@@ -36,8 +36,8 @@ def run(dry=False):
 
 squeezed = lambda p: bool(p.stat().st_flags & tk.UF_COMPRESSED)
 old, fresh, tiny = write("-a b/old.jsonl"), write("-a b/fresh.jsonl", days=1), write("-a b/tiny.jsonl", lines=2)
-sub, busy = write("-a b/old/subagents/agent-1.jsonl"), write("-a b/busy.jsonl")
-want = {p: (p.read_bytes(), p.stat().st_mtime_ns, p.stat().st_blocks) for p in (old, fresh, tiny, sub, busy)}
+sub, busy, note = write("-a b/old/subagents/agent-1.jsonl"), write("-a b/busy.jsonl"), write("-a b/memory/note.md")
+want = {p: (p.read_bytes(), p.stat().st_mtime_ns, p.stat().st_blocks) for p in (old, fresh, tiny, sub, busy, note)}
 kept = lambda p: tk.KEPT / p.relative_to(tk.PROJECTS)
 
 assert "copy 4 new" in run(dry=True) and not tk.KEPT.exists() and not squeezed(old)
@@ -47,7 +47,7 @@ with busy.open("rb"):
 for p, (data, mtime, blocks) in want.items():
     assert p.read_bytes() == data and p.stat().st_mtime_ns == mtime, "%s changed" % p
 assert squeezed(old) and old.stat().st_blocks < want[old][2] and squeezed(sub)
-assert not squeezed(fresh) and not squeezed(tiny) and not squeezed(busy), "recent, small and open files stay as they are"
+assert not squeezed(fresh) and not squeezed(tiny) and not squeezed(busy) and not squeezed(note), "recent, small, open and memory files stay as they are"
 assert kept(old).read_bytes() == want[old][0] and squeezed(kept(old)) and kept(fresh).exists() and not kept(sub).exists()
 assert oct(tk.KEPT.stat().st_mode)[-3:] == "700", "transcripts can hold secrets"
 assert not list(root.rglob("*" + tk.TMP))

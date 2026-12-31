@@ -253,7 +253,7 @@ def main(dry):
 
 
 def test():
-    now = time.time()
+    now = int(time.time())  # whole seconds: a rounded microsecond turned 35 min into 34
     iso = lambda ago: datetime.fromtimestamp(now - ago * 60).astimezone().isoformat()
     n = iter(range(10**6))
 
