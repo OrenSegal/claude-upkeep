@@ -25,7 +25,7 @@ run install; check "no names and no terminal: asks for names" '[ $rc = 64 ] && [
 run install nope; check "unknown tool refused" '[ $rc = 64 ] && grep -q "No tool called" "$T/out"'
 pick ""; check "menu: Enter installs nothing" '[ $rc = 0 ] && [ ! -e "$bin" ]'
 pick "2 99"; check "menu: a wrong number installs nothing" '[ $rc = 64 ] && [ ! -e "$bin" ]'
-pick "2"; check "menu: installs only the picked tool" '[ $rc = 0 ] && [ "$(ls "$bin")" = heavy ] && [ ! -e "$jobs" ]'
+pick "3"; check "menu: installs only the picked tool" '[ $rc = 0 ] && [ "$(ls "$bin")" = heavy ] && [ ! -e "$jobs" ]'
 run install agent-reaper; check "one job installed and loaded" '[ $rc = 0 ] && [ "$(ls "$jobs")" = com.orensegal.agent-reaper.plist ] && [ "$(boots)" = 1 ]'
 check "home path filled in, log folder made" '! grep -q @HOME@ "$reaper" && grep -q "$HOME/.local" "$reaper" && [ -d "$HOME/.local/state/agent-reaper" ]'
 run install agent-reaper; check "same version again: job not reloaded" '[ $rc = 0 ] && [ "$(boots)" = 0 ]'
@@ -39,6 +39,6 @@ run uninstall heavy; check "nor removed" '[ $rc = 0 ] && [ -e "$bin/heavy" ]'
 run install --force heavy; check "--force replaces it and keeps .bak" '[ $rc = 0 ] && ! grep -q "# mine" "$bin/heavy" && grep -q "# mine" "$bin/heavy.bak"'
 echo '<!-- x -->' >>"$reaper"
 run install --force agent-reaper; check "changed job definition is reloaded" '[ $rc = 0 ] && [ "$(boots)" = 2 ]'
-run install all; check "all" '[ $rc = 0 ] && [ "$(ls "$jobs" | grep -vc bak)" = 5 ]'
+run install all; check "all" '[ $rc = 0 ] && [ "$(ls "$jobs" | grep -vc bak)" = 7 ]'
 run uninstall all; check "uninstall removes jobs and files" '[ $rc = 0 ] && [ -z "$(find "$jobs" "$bin" "$HOME/.local/share" -type f ! -name "*.bak")" ] && [ -z "$(ls "$T" | grep loaded)" ]'
 echo "$fails failed"; exit $((fails > 0))

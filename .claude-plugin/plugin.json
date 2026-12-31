@@ -1,7 +1,7 @@
 {
   "name": "upkeep",
-  "version": "0.1.0",
-  "description": "Keeps a Mac usable while many coding agents run on it. Pick the tools you want: a build queue, leftover process cleanup, stuck-session alerts, nightly cleanup, encrypted backup and a load guard.",
+  "version": "0.2.0",
+  "description": "Keeps a Mac usable while many coding agents run on it. Pick the tools you want: a build queue, leftover process cleanup, stuck-session alerts, a runaway file alarm, transcript keeping, nightly cleanup, encrypted backup and a load guard.",
   "author": { "name": "Oren Segal" },
   "homepage": "https://github.com/OrenSegal/claude-upkeep",
   "repository": "https://github.com/OrenSegal/claude-upkeep",

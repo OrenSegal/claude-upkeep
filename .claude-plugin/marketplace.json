@@ -6,7 +6,7 @@
     {
       "name": "upkeep",
       "source": "./",
-      "description": "Build queue, leftover process cleanup, stuck-session alerts, nightly cleanup, encrypted backup and a load guard. Pick the ones you want."
+      "description": "Build queue, leftover process cleanup, stuck-session alerts, a runaway file alarm, transcript keeping, nightly cleanup, encrypted backup and a load guard. Pick the ones you want."
     }
   ]
 }

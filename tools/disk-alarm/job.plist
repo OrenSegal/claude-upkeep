@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>Label</key><string>com.orensegal.disk-alarm</string>
+<key>ProgramArguments</key><array>
+<string>/usr/bin/python3</string>
+<string>@HOME@/.local/bin/disk-alarm.py</string>
+</array>
+<key>StartInterval</key><integer>300</integer>
+<key>RunAtLoad</key><true/>
+<key>ProcessType</key><string>Background</string>
+<key>StandardOutPath</key><string>@HOME@/.local/state/disk-alarm/disk-alarm.log</string>
+<key>StandardErrorPath</key><string>@HOME@/.local/state/disk-alarm/disk-alarm.log</string>
+</dict></plist>
